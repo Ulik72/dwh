@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+
+    <!-- Baseline: текущее состояние схемы core. На уже заполненных стендах
+         changeset'ы получат exectype=MARK_RAN и SQL не выполнится.
+         В create-index.sql индекс idx_products_name описан двумя changeset'ами
+         с context:dev и context:stage,prod - на стендах он разный. -->
+    <include file="baseline/create-schema.sql" relativeToChangelogFile="true"/>
+    <include file="baseline/create-table.sql" relativeToChangelogFile="true"/>
+    <include file="baseline/create-index.sql" relativeToChangelogFile="true"/>
+    <include file="baseline/create-view.sql" relativeToChangelogFile="true"/>
+
+    <!-- Новые миграции. Подхватываются только файлы с расширением .sql.
+         Пример лежит как release-001.sql.example — переименуй его, когда
+         будешь готов к шагу 2. Пустая папка не считается ошибкой. -->
+    <includeAll path="releases"
+                relativeToChangelogFile="true"
+                endsWithFilter=".sql"
+                errorIfMissingOrEmpty="false"/>
+</databaseChangeLog>

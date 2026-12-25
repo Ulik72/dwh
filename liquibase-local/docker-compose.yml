@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: liquibase-local-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Не поднимается через `docker compose up -d` (профиль liquibase).
+  # Запуск: docker compose --env-file .env.dev run --rm liquibase <команда>
+  # `run` сам включает профиль сервиса, который указан в команде.
+  liquibase:
+    build: .
+    profiles: ["liquibase"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      LIQUIBASE_COMMAND_URL: ${LIQUIBASE_COMMAND_URL:-}
+      LIQUIBASE_COMMAND_USERNAME: ${LIQUIBASE_COMMAND_USERNAME:-}
+      LIQUIBASE_COMMAND_PASSWORD: ${LIQUIBASE_COMMAND_PASSWORD:-}
+      # Контекст стенда (dev / stage / prod) из .env-файла. Определяет, какие
+      LIQUIBASE_COMMAND_CONTEXT_FILTER: ${LIQUIBASE_COMMAND_CONTEXT_FILTER:-}
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: changelog/db.changelog-master.xml
+      # Для страховки, можно указать любую схему, например raw , в миграции указываю явно всегда
+      LIQUIBASE_COMMAND_DEFAULT_SCHEMA_NAME: core
+      # Глобальный параметр (не LIQUIBASE_COMMAND_*), журнал в схеме public.
+      LIQUIBASE_LIQUIBASE_SCHEMA_NAME: public
+    volumes:
+      - ./changelog:/liquibase/changelog
+
+volumes:
+  postgres-data:
